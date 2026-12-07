@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use xnav-india in academic research or mission navigation studies, please cite it using this metadata."
+title: "xnav-india"
+version: "0.1.0"
+date-released: "2026-12-07"
+type: software
+license:
+  - MIT
+  - Apache-2.0
+repository-code: "https://github.com/meural-operator/xnav-india"
+url: "https://github.com/meural-operator/xnav-india"
+abstract: >-
+  Pure-Rust autonomous X-ray Pulsar Navigation (XNAV) engine, 7-pulsar
+  wrapped-MSP integer-cycle ambiguity resolver, strictly causal 8-state
+  positive-weight Unscented Kalman Filter (UKF), deep-space Monte Carlo
+  simulator, and embedded offline Mission Control console validated with
+  zero ephemeris leakage on real ISRO AstroSat LAXPC and CZTI flight
+  telemetry and interplanetary mission regimes.
+keywords:
+  - xnav
+  - pulsar-navigation
+  - astrosat
+  - astrodynamics
+  - deep-space-navigation
+  - ukf
+  - rust
+authors:
+  - name: "meural-operator"

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XNAV-INDIA · Autonomous X-Ray Pulsar Navigation Console</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("xnav_theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- PRECISION AVIONICS TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-glyph" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+        <circle cx="14" cy="14" r="11" fill="none" stroke="var(--cyan)" stroke-width="1.25" stroke-dasharray="3 2.5" opacity="0.72"/>
+        <ellipse cx="14" cy="14" rx="11" ry="4.4" transform="rotate(-28 14 14)" fill="none" stroke="var(--emerald)" stroke-width="1.4"/>
+        <circle cx="14" cy="14" r="2.4" fill="var(--ink)"/>
+        <line x1="14" y1="1.5" x2="14" y2="6" stroke="var(--cyan)" stroke-width="1.45"/>
+        <line x1="14" y1="22" x2="14" y2="26.5" stroke="var(--cyan)" stroke-width="1.45"/>
+      </svg>
+      <div class="brand-text">
+        <div class="brand-row">
+          <span class="brand-name">XNAV-INDIA</span>
+          <span class="brand-sep">/</span>
+          <span class="brand-sub">FLIGHT DYNAMICS CONSOLE</span>
+        </div>
+        <div class="brand-meta">astrosat-rs SDK · JPL DE405 · Autonomous Pulsar GNC</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Mission modes">
+      <button class="nav-tab active" data-tab="flight" role="tab" aria-selected="true">
+        <span class="tab-idx">01</span> ISRO Flight Telemetry
+      </button>
+      <button class="nav-tab" data-tab="deepspace" role="tab" aria-selected="false">
+        <span class="tab-idx">02</span> Deep-Space Autonomy
+      </button>
+      <button class="nav-tab" data-tab="gdop" role="tab" aria-selected="false">
+        <span class="tab-idx">03</span> Constellation &amp; SWaP
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="seg-group theme-switch" id="themeToggle" role="group" aria-label="Color theme">
+        <button class="seg-btn active" data-theme-val="dark" title="Obsidian Dark Mode">☾ DARK</button>
+        <button class="seg-btn" data-theme-val="light" title="Daylight Light Mode">☀ LIGHT</button>
+      </div>
+      <div class="sys-status" id="statusPill">
+        <span class="led"></span>
+        <span id="statusText">NOMINAL · STANDBY</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ==================== TAB 01: REAL ISRO ASTROSAT FLIGHT TELEMETRY ==================== -->
+    <section class="panel-view active" id="tab-flight">
+      <!-- LEFT CONTROL RAIL (PROGRESSIVE DISCLOSURE) -->
+      <aside class="rail">
+        <div class="rail-section">
+          <div class="sec-kicker">MISSION DATASET</div>
+          <div class="preset-cards" id="presetCards"></div>
+          <p class="rail-note">
+            Flight <code>.orb</code> ephemeris is <strong>quarantined from the solver</strong> and revealed solely for post-solve blind scoring.
+          </p>
+        </div>
+
+        <div class="rail-section">
+          <div class="sec-kicker">BLIND INITIAL PERTURBATION</div>
+          <div class="chip-row" id="initPresets">
+            <button class="seg-chip" data-pos="200" data-vel="30">200 km</button>
+            <button class="seg-chip active" data-pos="500" data-vel="50">500 km</button>
+            <button class="seg-chip" data-pos="1000" data-vel="80">1000 km <span class="tag-warn">LIS</span></button>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>Position Offset</span>
+              <output id="flightPosErrVal" class="mono-val">500 km</output>
+            </div>
+            <input id="flightPosErr" type="range" min="50" max="1000" step="50" value="500" />
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>Velocity Offset</span>
+              <output id="flightVelErrVal" class="mono-val">50 m/s</output>
+            </div>
+            <input id="flightVelErr" type="range" min="10" max="80" step="5" value="50" />
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <div class="sec-kicker">SOLVER PIPELINE</div>
+          <label class="switch-row">
+            <span>Pass-2 Orbit-Aided Re-Fold</span>
+            <input type="checkbox" id="flightRefold" checked />
+          </label>
+          <label class="switch-row">
+            <span>Unbinned Photon-MLE Refine</span>
+            <input type="checkbox" id="flightMle" />
+          </label>
+
+          <details class="adv-drawer">
+            <summary>Advanced Telemetry &amp; Paths</summary>
+            <div class="adv-body">
+              <div class="inp-group">
+                <label for="flightEventFits">Event FITS (LAXPC / CZTI)</label>
+                <input id="flightEventFits" type="text" spellcheck="false" />
+              </div>
+              <div class="inp-group">
+                <label for="flightTruthOrb">Quarantined Truth Orbit (.orb)</label>
+                <input id="flightTruthOrb" type="text" spellcheck="false" />
+              </div>
+              <div class="inp-2">
+                <div class="inp-group">
+                  <label for="flightPulsar">Pulsar Ephemeris</label>
+                  <select id="flightPulsar">
+                    <option value="Crab Pulsar (Jan 2016)">Crab (Jan 2016)</option>
+                    <option value="Crab Pulsar (Oct 2018)">Crab (Oct 2018)</option>
+                    <option value="Cen X-3">Cen X-3 (2017)</option>
+                  </select>
+                </div>
+                <div class="inp-group">
+                  <label for="flightSlice">Slice (s)</label>
+                  <input id="flightSlice" type="number" value="60" min="15" max="600" step="15" />
+                </div>
+              </div>
+              <div class="inp-2">
+                <div class="inp-group">
+                  <label for="flightEmin">E_min (keV)</label>
+                  <input id="flightEmin" type="number" placeholder="All" />
+                </div>
+                <div class="inp-group">
+                  <label for="flightEmax">E_max (keV)</label>
+                  <input id="flightEmax" type="number" placeholder="All" />
+                </div>
+              </div>
+              <div class="inp-group">
+                <label for="flightMinPhotons">Min Photons / Slice</label>
+                <input id="flightMinPhotons" type="number" value="20000" min="500" max="500000" step="1000" />
+              </div>
+              <label class="switch-row">
+                <span>Strict Zero-Truth Template</span>
+                <input type="checkbox" id="flightStrictBlind" />
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <div class="rail-actions">
+          <button class="btn-execute" id="btnRunFlight">
+            <span class="btn-dot"></span>
+            <span id="btnRunFlightTxt">EXECUTE PHOTON-ONLY FIX</span>
+          </button>
+          <div class="alert-bar hidden" id="flightError"></div>
+        </div>
+
+        <div class="rail-section rail-footer">
+          <div class="sec-kicker">RECOVERED KEPLERIAN ELEMENTS</div>
+          <dl class="telem-dl" id="flightKepGrid">
+            <div><dt>Semi-Major a</dt><dd>—</dd></div>
+            <div><dt>Altitude</dt><dd>—</dd></div>
+            <div><dt>Inclination i</dt><dd>—</dd></div>
+            <div><dt>Orbital Period</dt><dd>—</dd></div>
+            <div><dt>Eccentricity e</dt><dd>—</dd></div>
+            <div><dt>Solar Ephem</dt><dd>JPL-DE405</dd></div>
+          </dl>
+        </div>
+      </aside>
+
+      <!-- MAIN TELEMETRY STAGE -->
+      <div class="stage">
+        <!-- CONTINUOUS AVIONICS READOUT TAPE -->
+        <div class="readout-tape">
+          <div class="tape-cell">
+            <span class="tape-lbl">BLIND INIT</span>
+            <strong class="tape-val amber" id="kpiFInit">—</strong>
+            <span class="tape-sub" id="kpiFInitSub">3D offset</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">RADIAL ACCURACY</span>
+            <strong class="tape-val cyan" id="kpiFRadial">—</strong>
+            <span class="tape-sub" id="kpiFLosSub">vs withheld .orb</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">POST-FIT TOA RMS</span>
+            <strong class="tape-val emerald" id="kpiFToa">—</strong>
+            <span class="tape-sub" id="kpiFCrlbSub">photon CRLB</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">COHERENCE SNAP</span>
+            <strong class="tape-val emerald" id="kpiFSnap">—</strong>
+            <span class="tape-sub" id="kpiFSnapSub">S-wave → lock</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">MIN 3D / VELOCITY</span>
+            <strong class="tape-val" id="kpiF3d">—</strong>
+            <span class="tape-sub" id="kpiFVelSub">J2 UKF track</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">COMPUTE LATENCY</span>
+            <strong class="tape-val" id="kpiFTime">—</strong>
+            <span class="tape-sub" id="kpiFPhotonsSub">native Rust</span>
+          </div>
+        </div>
+
+        <!-- ASYMMETRIC HERO ROW: 58% 3D ORBIT VIEWPORT | 42% INTERACTIVE WATERFALL SNAP -->
+        <div class="hero-grid">
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div class="inst-head-left">
+                <h2 class="inst-title">3D Inertial Orbit Reconstruction</h2>
+                <div class="legend-inline">
+                  <span class="lg-item"><i class="sw cyan"></i>XNAV Solved</span>
+                  <span class="lg-item"><i class="sw emerald"></i>ISRO Truth</span>
+                  <span class="lg-item"><i class="sw amber dashed"></i>Blind Init</span>
+                  <span class="lg-item"><i class="sw white"></i>Pulsar n̂</span>
+                </div>
+              </div>
+              <div class="tool-strip">
+                <div class="seg-group" id="camPresetsFlight">
+                  <button class="seg-btn active" data-cam="iso">ISO</button>
+                  <button class="seg-btn" data-cam="polar">POLAR</button>
+                  <button class="seg-btn" data-cam="eq">EQUAT</button>
+                  <button class="seg-btn" data-cam="los">LOS</button>
+                </div>
+                <button class="icon-btn" id="btnAnimFlight" title="Play / Pause orbital playback">⏸</button>
+              </div>
+            </div>
+            <div class="canvas-well well-hero">
+              <canvas id="orbit3dFlight" class="draggable"></canvas>
+              <div class="hud-corner tl" id="orbitHudTL">GEOCENTRIC ICRS · DRAG TO ORBIT · SCROLL TO ZOOM</div>
+              <div class="hud-corner bl" id="orbitHudBL">Roemer S-Wave: —</div>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div class="inst-head-left">
+                <h2 class="inst-title">Phase-Time Waterfall · S-Wave Lock</h2>
+                <div class="inst-sub" id="wfSubMeta">Drag curtain on plot to wipe S-wave vs phase lock</div>
+              </div>
+              <div class="seg-group" id="wfModeToggle">
+                <button class="seg-btn active" data-wfmode="wipe">WIPE</button>
+                <button class="seg-btn" data-wfmode="split">SPLIT</button>
+              </div>
+            </div>
+            <div class="canvas-well well-hero-wf" id="wfContainer">
+              <canvas id="wfCanvas" class="wipeable"></canvas>
+              <div class="wf-badges">
+                <span class="wf-pill before" id="wfBadgeBefore">BEFORE · S-WAVE</span>
+                <span class="wf-pill after" id="wfBadgeAfter">AFTER · XNAV LOCK</span>
+              </div>
+            </div>
+            <div class="wf-footer" id="wfWipeWrap">
+              <span class="wf-foot-lbl before">BEFORE (S-WAVE)</span>
+              <input id="wfWipeSlider" type="range" min="0" max="100" value="50" aria-label="Before and after waterfall wipe" />
+              <span class="wf-foot-lbl after">AFTER (XNAV LOCK)</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- PRECISION SCIENCE DOCK (3 SYNCHRONIZED PLOTS WITH CROSSHAIR TOOLTIPS) -->
+        <div class="dock-grid">
+          <article class="instrument-card span-2">
+            <div class="inst-head">
+              <div class="inst-head-left">
+                <h2 class="inst-title" id="obsChartTitle">Spacecraft Roemer Delay (ms)</h2>
+                <div class="inst-sub">Photon TOAs vs continuous ISRO orbital ephemeris</div>
+              </div>
+              <div class="seg-group" id="obsModeToggle">
+                <button class="seg-btn active" data-obsmode="roemer">ROEMER</button>
+                <button class="seg-btn" data-obsmode="doppler">DOPPLER</button>
+              </div>
+            </div>
+            <div class="canvas-well well-dock">
+              <canvas id="roemerFlight"></canvas>
+              <div class="chart-tip hidden" id="tipRoemer"></div>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div>
+                <h2 class="inst-title">Post-Fit TOA Residuals</h2>
+                <div class="inst-sub" id="residSub">Error bars show 1σ photon CRLB</div>
+              </div>
+            </div>
+            <div class="canvas-well well-dock">
+              <canvas id="residFlight"></canvas>
+              <div class="chart-tip hidden" id="tipResid"></div>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div>
+                <h2 class="inst-title">Folded Pulsar Template</h2>
+                <div class="inst-sub" id="profSub">Main pulse + interpulse morphology</div>
+              </div>
+            </div>
+            <div class="canvas-well well-dock">
+              <canvas id="profileFlight"></canvas>
+              <div class="chart-tip hidden" id="tipProfile"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 02: DEEP-SPACE MULTI-PULSAR MISSIONS ==================== -->
+    <section class="panel-view" id="tab-deepspace">
+      <aside class="rail">
+        <div class="rail-section">
+          <div class="sec-kicker">ISRO DEEP-SPACE SCENARIO</div>
+          <div class="preset-cards" id="scenarioButtons">
+            <button class="preset-card active" data-sc="mars">
+              <div class="pc-top"><strong>Mangalyaan Mars Cruise</strong><span class="pc-tag amber">11.3m BLACKOUT</span></div>
+              <div class="pc-meta">1.25 AU Heliocentric · 4-Pulsar Slew</div>
+            </button>
+            <button class="preset-card" data-sc="aditya_l1">
+              <div class="pc-top"><strong>Aditya-L1 Transfer</strong><span class="pc-tag cyan">1.5M km</span></div>
+              <div class="pc-meta">Sun–Earth L1 Halo · Autonomous GNC</div>
+            </button>
+            <button class="preset-card" data-sc="lunar">
+              <div class="pc-top"><strong>Chandrayaan Cislunar</strong><span class="pc-tag emerald">3-BODY</span></div>
+              <div class="pc-meta">Earth–Moon Transfer · 120k–384k km</div>
+            </button>
+            <button class="preset-card" data-sc="leo">
+              <div class="pc-top"><strong>AstroSat 4-Pulsar LEO</strong><span class="pc-tag">650 km</span></div>
+              <div class="pc-meta">Multi-Pulsar GDOP Collapse Demo</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <div class="sec-kicker">HARDWARE &amp; FAULT INJECTION</div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>Detector Area</span>
+              <output id="simAreaVal" class="mono-val">1,800 cm²</output>
+            </div>
+            <input id="simArea" type="range" min="100" max="6000" step="100" value="1800" />
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <span>Blind Initial Error</span>
+              <output id="simPosErrVal" class="mono-val">2,500 km</output>
+            </div>
+            <input id="simPosErr" type="range" min="200" max="4000" step="100" value="2500" />
+          </div>
+          <div class="inp-2">
+            <div class="inp-group">
+              <label for="simDwell">Dwell (s)</label>
+              <input id="simDwell" type="number" value="3600" min="60" max="10000" step="300" />
+            </div>
+            <div class="inp-group">
+              <label for="simOutliers">15σ Spikes</label>
+              <input id="simOutliers" type="number" value="3" min="0" max="8" />
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-actions">
+          <button class="btn-execute" id="btnRunSim">
+            <span class="btn-dot"></span>
+            <span>RUN DEEP-SPACE UKF</span>
+          </button>
+          <div class="alert-bar hidden" id="simError"></div>
+        </div>
+
+        <div class="rail-section rail-footer">
+          <div class="sec-kicker">ONBOARD CLOCK AUTONOMY</div>
+          <dl class="telem-dl">
+            <div><dt>DSN 1-Way Delay</dt><dd id="simDsn">—</dd></div>
+            <div><dt>4D GDOP</dt><dd id="simGdop">—</dd></div>
+            <div><dt>Clock Bias Error</dt><dd id="simClkBias">—</dd></div>
+            <div><dt>Recovered Drift</dt><dd id="simClkDrift">—</dd></div>
+            <div><dt>Spikes Gated</dt><dd id="simOutliersOut">—</dd></div>
+            <div><dt>Post-Fit TOA</dt><dd id="simToa">—</dd></div>
+          </dl>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="readout-tape">
+          <div class="tape-cell">
+            <span class="tape-lbl">BLIND START</span>
+            <strong class="tape-val amber" id="kpiSInit">—</strong>
+            <span class="tape-sub">0 ground contacts</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">FINAL 3D ERROR</span>
+            <strong class="tape-val emerald" id="kpiSFinal">—</strong>
+            <span class="tape-sub">4-pulsar UKF fix</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">BEST 3D LOCK</span>
+            <strong class="tape-val cyan" id="kpiSMin">—</strong>
+            <span class="tape-sub">minimum RSS error</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">VELOCITY RMS</span>
+            <strong class="tape-val" id="kpiSVel">—</strong>
+            <span class="tape-sub">3D inertial</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">CLOCK BIAS Δ</span>
+            <strong class="tape-val emerald" id="kpiSClk">—</strong>
+            <span class="tape-sub">no atomic sync</span>
+          </div>
+          <div class="tape-cell">
+            <span class="tape-lbl">FAULT REJECTION</span>
+            <strong class="tape-val crimson" id="kpiSGate">—</strong>
+            <span class="tape-sub">Mahalanobis χ²</span>
+          </div>
+        </div>
+
+        <div class="hero-grid">
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div>
+                <h2 class="inst-title">8-State UKF 3D Error &amp; 3σ Envelope</h2>
+                <div class="legend-inline">
+                  <span class="lg-item"><i class="sw emerald"></i>3D Error (km)</span>
+                  <span class="lg-item"><i class="sw cyan dashed"></i>3σ Covariance</span>
+                  <span class="lg-item"><i class="sw crimson"></i>Gated 15σ Spike</span>
+                </div>
+              </div>
+              <div class="seg-group" id="simScaleToggle">
+                <button class="seg-btn active" data-scale="log">LOG</button>
+                <button class="seg-btn" data-scale="linear">LINEAR</button>
+              </div>
+            </div>
+            <div class="canvas-well well-hero">
+              <canvas id="simConvChart"></canvas>
+              <div class="chart-tip hidden" id="tipSimConv"></div>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div class="inst-head">
+              <div>
+                <h2 class="inst-title">3D Mission Trajectory (Drag to Orbit)</h2>
+                <div class="legend-inline">
+                  <span class="lg-item"><i class="sw cyan"></i>XNAV Solved</span>
+                  <span class="lg-item"><i class="sw emerald"></i>Truth</span>
+                  <span class="lg-item"><i class="sw amber dashed"></i>Blind Init</span>
+                </div>
+              </div>
+              <button class="icon-btn" id="btnAnimSim" title="Play / Pause">⏸</button>
+            </div>
+            <div class="canvas-well well-hero">
+              <canvas id="orbit3dSim" class="draggable"></canvas>
+              <div class="hud-corner tl" id="simOrbitHud">AUTONOMOUS DEEP-SPACE TRACK</div>
+            </div>
+          </article>
+        </div>
+
+        <article class="instrument-card">
+          <div class="inst-head">
+            <div>
+              <h2 class="inst-title">Spacecraft Hardware SWaP Trade Curve (6U CubeSat → AstroSat LAXPC)</h2>
+              <div class="inst-sub">Single-snapshot 4-pulsar 3D Cramér–Rao Lower Bound (km) across collecting areas</div>
+            </div>
+            <div class="legend-inline">
+              <span class="lg-item"><i class="sw cyan"></i>Joint Pos + Clock (4D)</span>
+              <span class="lg-item"><i class="sw emerald"></i>Known Clock (3D)</span>
+            </div>
+          </div>
+          <div class="canvas-well well-swap">
+            <canvas id="swapChartSim"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 03: CONSTELLATION GDOP & SKY GEOMETRY ==================== -->
+    <section class="panel-view" id="tab-gdop">
+      <aside class="rail">
+        <div class="rail-section">
+          <div class="sec-kicker">BEACON SELECTION (≥ 3 PULSARS)</div>
+          <div id="pulsarChecklist" class="beacon-list"></div>
+        </div>
+
+        <div class="rail-section">
+          <div class="sec-kicker">OBSERVATION PARAMETERS</div>
+          <div class="inp-2">
+            <div class="inp-group">
+              <label for="gdopObs">Dwell (s)</label>
+              <input id="gdopObs" type="number" value="1800" min="60" max="10000" step="300" />
+            </div>
+            <div class="inp-group">
+              <label for="gdopArea">Area (cm²)</label>
+              <input id="gdopArea" type="number" value="1800" min="50" max="10000" step="100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-actions">
+          <button class="btn-execute" id="btnRunGdop">
+            <span class="btn-dot"></span>
+            <span>COMPUTE 3D GDOP &amp; CRLB</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="readout-tape">
+          <div class="tape-cell"><span class="tape-lbl">3D PDOP</span><strong class="tape-val cyan" id="kpiGPdop">—</strong><span class="tape-sub">position dilution</span></div>
+          <div class="tape-cell"><span class="tape-lbl">4D GDOP</span><strong class="tape-val emerald" id="kpiGGdop">—</strong><span class="tape-sub">pos + clock</span></div>
+          <div class="tape-cell"><span class="tape-lbl">3D CRLB (KNOWN CLK)</span><strong class="tape-val" id="kpiGCrlb3">—</strong><span class="tape-sub">1σ snapshot</span></div>
+          <div class="tape-cell"><span class="tape-lbl">3D CRLB (UNKNOWN CLK)</span><strong class="tape-val" id="kpiGCrlb4">—</strong><span class="tape-sub">joint 4D bound</span></div>
+          <div class="tape-cell"><span class="tape-lbl">CLOCK σ_CRLB</span><strong class="tape-val" id="kpiGClk">—</strong><span class="tape-sub">1σ microseconds</span></div>
+          <div class="tape-cell"><span class="tape-lbl">GEOMETRY GRADE</span><strong class="tape-val emerald" id="kpiGRate">—</strong><span class="tape-sub" id="kpiGSep">min sep</span></div>
+        </div>
+
+        <article class="instrument-card">
+          <div class="inst-head">
+            <div>
+              <h2 class="inst-title">Mollweide Equal-Area All-Sky Pulsar Constellation (ICRS)</h2>
+              <div class="inst-sub">Active beacons connected by angular baseline arcs; full-sky tetrahedron minimizes 3D GDOP</div>
+            </div>
+          </div>
+          <div class="canvas-well well-sky">
+            <canvas id="skyMapCanvas"></canvas>
+          </div>
+        </article>
+
+        <article class="instrument-card">
+          <div class="inst-head">
+            <div>
+              <h2 class="inst-title">Navigation Beacon Catalog &amp; Quantum Timing Bounds</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="catalogTable">
+              <thead>
+                <tr>
+                  <th>BEACON</th>
+                  <th>DESIGNATION</th>
+                  <th class="num">RA (°)</th>
+                  <th class="num">DEC (°)</th>
+                  <th class="num">PERIOD (ms)</th>
+                  <th class="num">σ_TOA (µs)</th>
+                  <th class="num">σ_LOS (km)</th>
+                  <th>CLASSIFICATION</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

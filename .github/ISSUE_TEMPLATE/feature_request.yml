@@ -1,0 +1,30 @@
+name: Feature Request
+description: Propose an XNAV algorithm, force model, pulsar catalog, CLI flag, or Mission Control UI improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Flight solver / TOA extraction (`xnav solve`)
+        - Orbital dynamics / SRP / ephemeris models
+        - Integer-cycle ambiguity resolution / UKF
+        - Deep-space simulation / Monte Carlo
+        - Mission Control web UI (`xnav ui`)
+        - Documentation / packaging / verification
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Mission use case or scientific gap
+      description: What mission regime, spacecraft hardware model, or navigation requirement does this enable?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed CLI / library / UI design
+      description: Suggested flags, API signatures, equations, or mission literature references.

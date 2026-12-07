@@ -1,0 +1,21 @@
+[package]
+name = "xnav-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+description = "XNAV-India Mission Control embedded web server & interactive telemetry dashboard"
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+xnav-core.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http.workspace = true
+tracing.workspace = true

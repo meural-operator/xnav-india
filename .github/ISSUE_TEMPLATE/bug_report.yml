@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a bug, numerical discrepancy, solver convergence issue, or Mission Control UI defect in xnav-india
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for reporting an issue in `xnav-india`. Please share reproducible details below.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component / Subsystem
+      options:
+        - Flight telemetry solver (`xnav solve`)
+        - Deep-space simulator (`xnav simulate`)
+        - Monte Carlo verification (`xnav monte-carlo`)
+        - Constellation GDOP / CRLB / catalog (`xnav gdop` / `catalog`)
+        - Mission Control web console (`xnav ui`)
+        - Independent verifier (`verification/verify_independent.py`)
+        - Build / install / CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "`xnav --version` & Rust version"
+      placeholder: "e.g., xnav 0.1.0, rustc 1.88.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      placeholder: "e.g., Ubuntu 24.04 x86_64, macOS 15 arm64, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior vs. expected behavior (including residuals, cycle-lock status, or `.orb` audit output).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproducible command / ObsID / parameters
+      render: bash
+      placeholder: "xnav simulate --scenario mars --init-pos-err-km 2500"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Command output / error logs
+      render: text

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="xnav-india — Autonomous Relativistic X-Ray Pulsar Navigation Engine" width="100%">
+  <img src="assets/banner.svg" alt="xnav-india — Autonomous Relativistic X-Ray Pulsar Navigation Engine" width="100%">
 </p>
 
 <h1 align="center"><code>xnav-india</code></h1>

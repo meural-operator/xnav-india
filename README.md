@@ -5,21 +5,21 @@
 <h1 align="center"><code>xnav-india</code></h1>
 
 <p align="center">
-  <strong>Zero-ephemeris-leakage, pure-Rust autonomous X-ray Pulsar Navigation (XNAV) engine, 7-pulsar wrapped-MSP integer-cycle resolver, causal 8-state UKF, and embedded offline Mission Control console validated on real ISRO AstroSat flight telemetry and deep-space missions.</strong>
+  <strong>Rust autonomous X-ray pulsar navigation (XNAV) engine, 7-pulsar wrapped-MSP integer-cycle resolver, causal 8-state UKF, and embedded offline console validated on archival ISRO AstroSat telemetry and deep-space simulations.</strong>
 </p>
 
 ---
 
-## Why `xnav-india`?
+## Overview
 
-Deep-space missions beyond Geostationary Orbit — cislunar transfers (**Chandrayaan**), Sun–Earth L1 halo orbits (**Aditya-L1**, `1.5M km`), and interplanetary cruises (**Mangalyaan Mars**, `> 1.2 AU`) — rely on Earth-based DSN/IDSN radiometric tracking subject to `21–43 min` round-trip light-time delays, solar conjunction blackouts, $R^{-2}/R^{-4}$ link decay, and `10–30 ppb` onboard OCXO clock drift (`259–777 km/day` equivalent range drift).
+Deep-space missions beyond Geostationary Orbit — cislunar transfers (**Chandrayaan**), Sun–Earth L1 halo orbits (**Aditya-L1**, `1.5M km`), and interplanetary cruises (**Mangalyaan Mars**, `> 1.2 AU`) — rely on Earth-based DSN/IDSN radiometric tracking subject to `21–43 min` round-trip light-time delays, solar conjunction blackouts, $R^{-2}/R^{-4}$ link attenuation, and `10–30 ppb` onboard OCXO clock drift (`259–777 km/day` equivalent range drift).
 
-`xnav-india` replaces external radiometric dependencies and multi-gigabyte legacy stacks with a **single pure-Rust standalone binary (`xnav`)** built directly on the validated [`astrosat-rs`](https://github.com/meural-operator/astrosat-rs) FITS/LAXPC/JPL DE405 SDK, linked solely against standard system libraries (`libc`, `libm`, `libgcc_s`):
+`xnav-india` implements an autonomous X-ray pulsar navigation solver and simulator as a **standalone Rust binary (`xnav`, `~5.1 MB`)** built on [`astrosat-rs`](https://github.com/meural-operator/astrosat-rs) (`astrosat-fits`, `astrosat-core`, `astrosat-laxpc`) and linked only against standard system libraries (`libc`, `libm`, `libgcc_s`):
 
-- **Strict Zero-`.orb` Ephemeris Isolation:** Real flight runs ingest raw AstroSat Level-2 FITS events (or reduce raw LAXPC Level-1 directories in-process via `astrosat-laxpc`), geocenter photons via JPL DE405 with $\mathbf{r}_{\mathrm{sc}} = \mathbf{0}$, fold strictly against external radio pulsar ephemerides (Jodrell Bank `crab2.txt` or TEMPO2 `.par`), and re-fold / refine spin frequency $f_0$ exclusively along the **converged blind trajectory**. The withheld `.orb` file is quarantined for post-convergence scoring only.
-- **7-Pulsar Wrapped-MSP Integer-Cycle Resolver:** Resolves multi-cycle phase ambiguities across physically wrapped millisecond pulsars (`1.558–151.582 ms`) from `500–2,500 km` blind cold starts and `0 µs` initial clock knowledge. Incorporating NASA SEXTANT's fifth primary MSP (`PSR J0030+0451`) breaks the 6-pulsar `5,384 km` lattice near-resonance from $\chi^2_6 = 1.61$ to **$\chi^2_7 = 768.5$ (`27.7σ`)** (`3D PDOP = 1.263`, `4D GDOP = 1.683`).
-- **Strictly Causal 8-State Positive-Weight UKF:** Propagates $[\mathbf{r}_{\mathrm{sc}}, \mathbf{v}_{\mathrm{sc}}, b_c, \dot{b}_c]^\top \in \mathbb{R}^8$ under `RK4` $J_2\text{--}J_4$ + drag / Earth–Moon 3-body / heliocentric dynamics with a 17-point positive-weight Julier–Uhlmann unscented transform ($W_0 = 0.20, W_{1\dots 16} = 0.05 > 0$), Joseph-stabilized updates, zero data double-counting across acquisition-to-UKF handoff, and 2-DOF Mahalanobis $\chi^2$ cosmic-ray spike gating.
-- **Embedded Mission Control Console (`xnav ui`):** A 100% offline interactive web workbench compiled directly into the `xnav` binary (`tiny_http` + HTML5 Canvas — zero Node, Python, or external CDNs) featuring interactive 3D orbit reconstruction, before/after S-wave phase-waterfall wipe, deep-space UKF convergence plots, and all-sky Mollweide constellation GDOP / SWaP analysis.
+- **Strict Orbit-File Isolation:** Real flight runs ingest AstroSat Level-2 FITS events (or reduce raw LAXPC Level-1 directories in-process via `astrosat-laxpc`), geocenter photons via JPL DE405 with $\mathbf{r}_{\mathrm{sc}} = \mathbf{0}$, fold strictly against external radio pulsar ephemerides (Jodrell Bank `crab2.txt` or TEMPO2 `.par`), and re-fold / refine spin frequency $f_0$ exclusively along the converged blind trajectory. The withheld `.orb` file is used only for post-convergence error evaluation.
+- **7-Pulsar Wrapped-MSP Integer-Cycle Resolver:** Resolves multi-cycle phase ambiguities across wrapped millisecond pulsars (`1.558–151.582 ms`) from `500–2,500 km` initial position offsets and `0 µs` initial clock knowledge. Including `PSR J0030+0451` breaks the 6-pulsar `5,384 km` lattice near-resonance from $\chi^2_6 = 1.61$ to **$\chi^2_7 = 768.5$ (`27.7σ`)** (`3D PDOP = 1.263`, `4D GDOP = 1.683`).
+- **Causal 8-State Positive-Weight UKF:** Propagates $[\mathbf{r}_{\mathrm{sc}}, \mathbf{v}_{\mathrm{sc}}, b_c, \dot{b}_c]^\top \in \mathbb{R}^8$ under `RK4` $J_2\text{--}J_4$ + drag / Earth–Moon 3-body / heliocentric dynamics with a 17-point positive-weight Julier–Uhlmann unscented transform ($W_0 = 0.20, W_{1\dots 16} = 0.05 > 0$), Joseph-stabilized updates, strictly causal acquisition-to-UKF handoff (`k >= n_acq`), and 2-DOF Mahalanobis $\chi^2$ cosmic-ray spike gating.
+- **Embedded Offline Console (`xnav ui`):** Local web interface compiled into the `xnav` binary (`tiny_http` + HTML5 Canvas; no Node, Python, or external CDNs) for interactive orbit reconstruction, phase-time waterfall comparison, UKF error envelopes, and Mollweide constellation GDOP / SWaP exploration.
 
 ---
 
@@ -132,17 +132,17 @@ python3 verification/verify_independent.py \
 
 ---
 
-## Headline Flight & Deep-Space Validation
+## Flight Telemetry & Deep-Space Validation
 
-Full methodology, mathematical derivations, ablations, international space-agency comparisons, and engineering limitations are documented in the **[XNAV-India Technical Report](docs/technical_report.md)**.
+Full methodology, mathematical derivations, ablations, international space-agency comparisons, and scope limitations are documented in the **[XNAV-India Technical Report](docs/technical_report.md)**.
 
-### 1. Real ISRO AstroSat Flight Telemetry (`LAXPC` & `CZTI`, Zero `.orb` Access)
+### 1. Archival ISRO AstroSat Flight Telemetry (`LAXPC` & `CZTI`, Without `.orb` Input)
 
-| Flight Experiment / Solver Mode (All Zero `.orb` Access) | Instrument & ObsID | Blind Cold-Start Prior | Radial RMS (`km`) | LOS RMS (`km`) | 3D RMS (`km`) | Best 3D (`km`) | Post-Fit TOA (`µs`) | Median CRLB (`µs`) | Blind $f_0$ vs JB (`ppb`) | Runtime (`s`) |
+| Flight Experiment / Solver Mode (No `.orb` Input) | Instrument & ObsID | Initial Offset Prior | Radial RMS (`km`) | LOS RMS (`km`) | 3D RMS (`km`) | Best 3D (`km`) | Post-Fit TOA (`µs`) | Median CRLB (`µs`) | Blind $f_0$ vs JB (`ppb`) | Runtime (`s`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Blind Re-Fold + Unbinned Photon MLE (DE405)** | LAXPC `9000000252` (`25.81M` ph) | `500 km / 50 m/s` | **`1.16`** | **`4.73`** | **`15.38`** | **`11.99`** | `14.1` | `12.5` | `-4.65` | `5.66` |
 | **Strict Synthetic-Template Blind (DE405)** | LAXPC `9000000252` (`25.81M` ph) | `500 km / 50 m/s` | **`2.28`** | **`6.71`** | `24.81` | `16.56` | `15.1` | `17.6` | **`+2.88`** | `4.04` |
-| **Lost-in-Space Stress (`166×` Radial Compression)** | LAXPC `9000000252` (`1.25` orb) | **`1,000 km / 80 m/s`** | **`6.01`** | `20.13` | `40.64` | `19.48` | `13.4` | `12.5` | `+5.74` | `3.80` |
+| **Large-Offset Cold Start (`166×` Radial Compression)** | LAXPC `9000000252` (`1.25` orb) | **`1,000 km / 80 m/s`** | **`6.01`** | `20.13` | `40.64` | `19.48` | `13.4` | `12.5` | `+5.74` | `3.80` |
 | **Cross-Instrument Hard X-Ray Strict Blind (`20–100 keV`)** | CZTI `9000002432` (`2.22M` ph) | `500 km / 50 m/s` | **`66.87`** | `126.85` | `154.15` | `99.57` | **`228.6`** | `214.7` | `+25.49` | `2.33` |
 | **Cross-Instrument Hard X-Ray Blind Self-Template** | CZTI `9000002432` (`976 cm²`) | `500 km / 50 m/s` | `70.97` | `144.81` | `169.77` | `105.85` | **`170.7`** | `134.7` | **`+22.24`** | `2.27` |
 
@@ -153,9 +153,9 @@ Full methodology, mathematical derivations, ablations, international space-agenc
   <img src="assets/report_fig1_flight_laxpc.png" alt="Real AstroSat Crab LAXPC Flight Orbit Recovery — 42.2x Phase Coherence Snap and 1.16 km Radial Lock" width="100%">
 </p>
 
-### 2. 200-Trial Strictly Causal Deep-Space Monte Carlo & Hardware SWaP Cliff
+### 2. 200-Trial Causal Deep-Space Monte Carlo & Aperture Trade (Simulated)
 
-All `200` randomized 3D trials (`4 × 50` seeds, `1,800 cm²` optics, `100%` physically wrapped `1.558–151.582 ms` pulsar phases, `0 µs` initial clock knowledge, strictly causal handoff with zero data double-counting):
+All `200` randomized 3D simulation trials (`4 × 50` seeds, `1,800 cm²` optics, wrapped `1.558–151.582 ms` pulsar phases, `0 µs` initial clock knowledge, causal handoff with zero data double-counting, idealized zero force-model mismatch and zero slew dead-time baseline):
 
 | Mission Regime (`50` Randomized 3D Seeds Each) | Arc & Dwell (`Acq + UKF`) | Blind 3D Init | Cycle-Lock Rate | Final 3D Median (`km`) | Final 3D `P90 / P95 / Max` (`km`) | Best 3D Median (`km`) | Velocity RMS Median (`m/s`) | Clock Error $|\Delta b_c|$ Median (`µs`) | `15σ` Spikes Rejected |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

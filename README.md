@@ -8,6 +8,12 @@
   <strong>Rust autonomous X-ray pulsar navigation (XNAV) engine, 7-pulsar wrapped-MSP integer-cycle resolver, causal 8-state UKF, and embedded offline console validated on archival ISRO AstroSat telemetry and deep-space simulations.</strong>
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.25067474"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25067474.svg" alt="DOI"></a>
+  <a href="https://github.com/meural-operator/xnav-india/actions/workflows/ci.yml"><img src="https://github.com/meural-operator/xnav-india/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0"></a>
+</p>
+
 ---
 
 ## Overview
@@ -226,6 +232,24 @@ cargo doc --workspace --no-deps
 ## Acknowledgments
 
 This work builds upon public flight archives, specifications, and ephemerides from the **Indian Space Research Organisation (ISRO)** AstroSat mission, the **Indian Space Science Data Centre (ISSDC)**, the **TIFR LAXPC** and **CZTI Payload Operations Centre** (IUCAA, TIFR, PRL, VSSC) teams, **NASA HEASARC** (`JPLEPH.405` and OGIP FITS standards), the **NASA NICER / SEXTANT** team for benchmark millisecond pulsar navigation literature, and the **Jodrell Bank Centre for Astrophysics** for the public Crab Pulsar monthly radio ephemeris (`crab2.txt`).
+
+---
+
+## Citation
+
+If you use `xnav-india` in academic work or mission navigation studies, please cite it using [CITATION.cff](CITATION.cff) or the Zenodo archival record (Concept DOI [`10.5281/zenodo.25067474`](https://doi.org/10.5281/zenodo.25067474); `v0.1.1` DOI [`10.5281/zenodo.25067475`](https://doi.org/10.5281/zenodo.25067475)):
+
+```bibtex
+@software{musale2026xnavindia,
+  author       = {Musale, Ashish Madhukar},
+  title        = {xnav-india: Autonomous Relativistic X-Ray Pulsar Navigation for LEO, Cislunar \& Interplanetary Spacecraft},
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v0.1.1},
+  doi          = {10.5281/zenodo.25067474},
+  url          = {https://doi.org/10.5281/zenodo.25067474}
+}
+```
 
 ---
 

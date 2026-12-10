@@ -1,6 +1,6 @@
 {
   "title": "xnav-india: Autonomous Relativistic X-Ray Pulsar Navigation for LEO, Cislunar & Interplanetary Spacecraft",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "upload_type": "software",
   "license": "MIT",
   "description": "Pure-Rust autonomous X-ray Pulsar Navigation (XNAV) engine with strict zero-orbit-file isolation on real ISRO AstroSat LAXPC & CZTI flight telemetry, 7-pulsar wrapped-MSP integer-cycle resolution, strictly causal 8-state positive-weight UKF, Rayon-parallel deep-space Monte Carlo simulator, and embedded offline Mission Control console.",

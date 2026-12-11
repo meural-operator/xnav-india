@@ -241,7 +241,7 @@ If you use `xnav-india` in academic work or mission navigation studies, please c
 
 ```bibtex
 @software{musale2026xnavindia,
-  author       = {Musale, Ashish Madhukar},
+  author       = {Musale, Ashish},
   title        = {xnav-india: Autonomous Relativistic X-Ray Pulsar Navigation for LEO, Cislunar \& Interplanetary Spacecraft},
   year         = 2026,
   publisher    = {Zenodo},

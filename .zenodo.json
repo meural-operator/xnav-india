@@ -6,7 +6,7 @@
   "description": "Pure-Rust autonomous X-ray Pulsar Navigation (XNAV) engine with strict zero-orbit-file isolation on real ISRO AstroSat LAXPC & CZTI flight telemetry, 7-pulsar wrapped-MSP integer-cycle resolution, strictly causal 8-state positive-weight UKF, Rayon-parallel deep-space Monte Carlo simulator, and embedded offline Mission Control console.",
   "creators": [
     {
-      "name": "Musale, Ashish Madhukar",
+      "name": "Musale, Ashish",
       "affiliation": "Defence Institute of Advanced Technology (DIAT), Pune",
       "orcid": "0009-0007-4408-7688"
     }
